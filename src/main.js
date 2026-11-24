@@ -245,7 +245,7 @@ async function loadHDR() {
   }
 }
 
-async function loadModels(url) {
+async function loadModels(url, interactable) {
   const loader = new GLTFLoader();
 
   try {
@@ -253,7 +253,11 @@ async function loadModels(url) {
     const model = gltf.scene;
     // model.scale.set(10,10,10);
     // model.scale.setScalar(10);
-    group.add(model);
+    if (interactable) {
+      group.add(model);
+    } else {
+      scene.add(model);
+    }
     console.log('Model loaded:', model);
   } catch (error) {
     console.error('Model loading failed:', error);
@@ -284,5 +288,6 @@ function render() {
 
 init();
 loadHDR();
-loadModels(`${base}models/world/world.glb`);
+loadModels(`${base}models/world/Non-interactables.glb`, false);
+loadModels(`${base}models/world/Interactables.glb`, true);
 console.log(scene);
