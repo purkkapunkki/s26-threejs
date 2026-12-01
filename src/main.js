@@ -32,6 +32,8 @@ function init() {
 
   renderer = new THREE.WebGLRenderer({antialias: true});
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setAnimationLoop(animate);
   document.body.appendChild(renderer.domElement);
 
@@ -162,11 +164,13 @@ function onSelectStart(event) {
   if (intersections.length > 0) {
     const intersection = intersections[0];
 
-    const object = intersection.object;
-    object.material.emissive.b = 1;
+    const hitObject = intersection.object;
+    const object = hitObject.userData.grabRoot || hitObject;
+    hitObject.material.emissive.b = 1;
     controller.attach(object);
 
     controller.userData.selected = object;
+    controller.userData.selectedHit = hitObject;
   }
 
   controller.userData.targetRayMode = event.data.targetRayMode;
@@ -177,10 +181,11 @@ function onSelectEnd(event) {
 
   if (controller.userData.selected !== undefined) {
     const object = controller.userData.selected;
-    object.material.emissive.b = 0;
+    controller.userData.selectedHit.material.emissive.b = 0;
     group.attach(object);
 
     controller.userData.selected = undefined;
+    controller.userData.selectedHit = undefined;
   }
 }
 
@@ -226,7 +231,7 @@ function cleanIntersected() {
 
 async function loadHDR() {
   const loader = new HDRLoader();
-  const url = `${base}hdr/kloofendal_48d_partly_cloudy_puresky_1k.hdr`;
+  const url = `${base}hdr/passendorf_snow_4k.hdr`;
 
   try {
     const envMap = await loader.loadAsync(url);
@@ -254,6 +259,7 @@ async function loadModels(url, interactable) {
     // model.scale.set(10,10,10);
     // model.scale.setScalar(10);
     if (interactable) {
+      registerInteractableRoots(model);
       group.add(model);
     } else {
       scene.add(model);
@@ -262,6 +268,19 @@ async function loadModels(url, interactable) {
   } catch (error) {
     console.error('Model loading failed:', error);
   }
+}
+
+function registerInteractableRoots(model) {
+  model.traverse((object) => {
+    if (!object.isMesh) return;
+
+    let root = object;
+    while (root.parent && root.parent !== model) {
+      root = root.parent;
+    }
+
+    object.userData.grabRoot = root;
+  });
 }
 
 function animate(time) {
@@ -288,6 +307,7 @@ function render() {
 
 init();
 loadHDR();
-loadModels(`${base}models/world/Non-interactables.glb`, false);
 loadModels(`${base}models/world/Interactables.glb`, true);
+loadModels(`${base}models/world/Non-interactables.glb`, false);
+
 console.log(scene);
