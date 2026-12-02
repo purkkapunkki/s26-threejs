@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:embed": "vite build --config vite.embed.config.js",
+    "publish:embed": "npm run build:embed && node scripts/publish-embed.mjs",
     "preview": "vite preview"
   },
   "devDependencies": {
